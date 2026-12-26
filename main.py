@@ -20,6 +20,7 @@ from telegram.ext import (
 )
 
 from config import BOT_TOKEN
+from handlers.image import receive_image, edit_image_handler
 from ai_client import chat
 from image_generator import (
     generate_image,
@@ -79,6 +80,7 @@ def main_keyboard():
         ],
         [
             KeyboardButton("🎨 Create Image"),
+            KeyboardButton("🖼️ Edit Image"),
         ],
         [
             KeyboardButton("📰 Post Maker"),
@@ -584,6 +586,13 @@ async def menu_handler(
             "Send me your image prompt."
         )
 
+    elif text == "🖼️ Edit Image":
+        context.user_data["mode"] = "image_edit_upload"
+        await update.message.reply_text(
+            "🖼️ Image editing mode enabled.\\n\\n"
+            "Send me the photo you want to edit."
+        )
+
     elif text == "📰 Post Maker":
         context.user_data["mode"] = "post_maker"
         await update.message.reply_text(
@@ -762,6 +771,10 @@ async def chat_handler(
     if not user_message:
         return
 
+    if context.user_data.get("mode") == "image_edit_prompt":
+        await edit_image_handler(update, context)
+        return
+
     # Notes/Reminders handlers own the message while their
     # corresponding creation mode is active. Do not let the
     # generic AI chat handler process the same message.
@@ -783,6 +796,7 @@ async def chat_handler(
         "📝 Notes",
         "⏰ Reminders",
         "🎨 Create Image",
+        "🖼️ Edit Image",
         "📰 Post Maker",
         "🕹️ Pixel Art",
         "👤 User Panel",
@@ -1125,6 +1139,14 @@ def main():
         MessageHandler(
             filters.UpdateType.BUSINESS_MESSAGES,
             handle_business_message,
+        ),
+        group=2,
+    )
+
+    app.add_handler(
+        MessageHandler(
+            filters.PHOTO | filters.Document.IMAGE,
+            receive_image,
         ),
         group=2,
     )
