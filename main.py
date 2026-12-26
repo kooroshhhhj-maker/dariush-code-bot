@@ -603,12 +603,41 @@ async def menu_handler(
             "Send /start to leave Post Maker."
         )
 
-    elif text == "🕹️ Pixel Art":
+    elif text == "🖼️ Convert Photo":
+        context.user_data["mode"] = "pixel_art_upload"
+        await update.message.reply_text(
+            "🖼️ Send me the photo you want to convert to Pixel Art."
+        )
+
+    elif text == "✨ Create from Prompt":
         context.user_data["mode"] = "pixel_art"
+        await update.message.reply_text(
+            "✨ Describe the image you want to create in Pixel Art style."
+        )
+
+    elif text == "🔙 Main Menu":
+        context.user_data["mode"] = None
+        await update.message.reply_text(
+            "Main Menu",
+            reply_markup=main_keyboard(),
+        )
+
+    elif text == "🕹️ Pixel Art":
+        context.user_data["mode"] = "pixel_art_menu"
+
+        keyboard = [
+            [KeyboardButton("🖼️ Convert Photo")],
+            [KeyboardButton("✨ Create from Prompt")],
+            [KeyboardButton("🔙 Main Menu")],
+        ]
 
         await update.message.reply_text(
-            "🕹️ Pixel Art mode enabled.\n\n"
-            "Send me your image prompt."
+            "🕹️ Pixel Art Studio\n\n"
+            "Choose how you want to create your pixel art:",
+            reply_markup=ReplyKeyboardMarkup(
+                keyboard,
+                resize_keyboard=True,
+            ),
         )
 
     elif text == "👤 User Panel":
@@ -799,6 +828,9 @@ async def chat_handler(
         "🖼️ Edit Image",
         "📰 Post Maker",
         "🕹️ Pixel Art",
+        "🖼️ Convert Photo",
+        "✨ Create from Prompt",
+        "🔙 Main Menu",
         "👤 User Panel",
     }
 
@@ -812,6 +844,12 @@ async def chat_handler(
 
     if context.user_data.get("mode") == "image":
         await image_prompt_handler(update, context)
+        return
+
+    if context.user_data.get("mode") == "pixel_art_menu":
+        await update.message.reply_text(
+            "Please choose one of the Pixel Art menu options."
+        )
         return
 
     if context.user_data.get("mode") == "pixel_art":

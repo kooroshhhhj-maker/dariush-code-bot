@@ -103,7 +103,10 @@ async def receive_image(update, context):
     if not message or not update.effective_user:
         return
 
-    if context.user_data.get("mode") != "image_edit_upload":
+    if context.user_data.get("mode") not in {
+        "image_edit_upload",
+        "pixel_art_upload",
+    }:
         return
 
     photo = message.photo[-1] if message.photo else message.document
@@ -130,6 +133,46 @@ async def receive_image(update, context):
         await telegram_file.download_to_drive(
             custom_path=str(image_path)
         )
+
+        if context.user_data.get("mode") == "pixel_art_upload":
+            context.user_data["mode"] = None
+
+            status = await message.reply_text(
+                "🕹️ Converting your photo to Pixel Art..."
+            )
+
+            try:
+                edited_image = await asyncio.to_thread(
+                    edit_image_sync,
+                    str(image_path),
+                    (
+                        "Transform this image into high-quality retro pixel art. "
+                        "Preserve the original subject, composition, pose, "
+                        "and recognizable details. Use crisp visible square pixels, "
+                        "a cohesive limited color palette, and a polished 16-bit "
+                        "video game aesthetic. Do not change the subject."
+                    ),
+                )
+
+                await message.reply_photo(
+                    photo=edited_image,
+                    caption="🕹️ Your Pixel Art is ready!",
+                )
+                await status.delete()
+
+            except Exception as error:
+                print("PIXEL ART EDIT ERROR:", repr(error))
+                await status.edit_text(
+                    "❌ Pixel Art conversion failed. Please try again."
+                )
+
+            finally:
+                try:
+                    os.remove(image_path)
+                except OSError:
+                    pass
+
+            return
 
         context.user_data["image_edit_path"] = str(image_path)
         context.user_data["mode"] = "image_edit_prompt"
